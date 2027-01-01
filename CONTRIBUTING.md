@@ -62,7 +62,7 @@ By submitting a contribution, you agree that your contribution is provided under
 
 ## Winter of Code Social (WoCS) 2026
 
-This repository is a WoCS 2026 project. WoCS issues carry the `wocs` label plus one level label: `level 1` (beginner, 10 points), `level 2` (intermediate, 20 points), or `level 3` (advanced, 30 points).
+This repository is a WoCS 2026 project. WoCS issues carry the `wocs` label plus one level label: `level 1` (beginner), `level 2` (intermediate), or `level 3` (advanced).
 
 Before claiming an issue, WoCS contributors must:
 

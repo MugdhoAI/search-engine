@@ -71,14 +71,7 @@ class QueryParser:
 
             for phrase in query.phrases:
                 if phrase:
-                    candidates.update(
-                        document.document_id
-                        for document in index.documents()
-                        if self._contains_phrase(
-                            self.tokenizer.tokenize(document.text),
-                            phrase,
-                        )
-                    )
+                    candidates.update(index.phrase_documents(phrase))
             return candidates
 
         posting_sets = [set(index.postings(term)) for term in query.terms]
@@ -92,14 +85,6 @@ class QueryParser:
                 candidates = {
                     document_id
                     for document_id in candidates
-                    if self._contains_phrase(
-                        self.tokenizer.tokenize(index.document(document_id).text),
-                        phrase,
-                    )
+                    if index.contains_phrase(document_id, phrase)
                 }
         return candidates
-
-    @staticmethod
-    def _contains_phrase(tokens: list[str], phrase: tuple[str, ...]) -> bool:
-        size = len(phrase)
-        return any(tokens[i : i + size] == list(phrase) for i in range(len(tokens) - size + 1))

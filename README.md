@@ -152,7 +152,7 @@ AI assistance is off by default and must be selected in the interface. Provider 
 - Bare terms use OR semantics by default.
 - `AND` requires all query terms to match; `OR` accepts matches from either side.
 - Mixing `AND` and `OR` in the same query is rejected.
-- Quoted phrases must appear as adjacent tokens after tokenization and stop word filtering.
+- Quoted phrases must appear as adjacent tokens after tokenization and stop word filtering; adjacency is checked against the positional index rather than the stored document text.
 - A phrase combined with unquoted terms uses AND semantics unless you explicitly use `OR`.
 
 Phrase matching filters candidate documents. Results are ranked using the query terms, not phrase proximity or a learned relevance model.
@@ -201,9 +201,9 @@ CI installs the package, runs pytest, executes the evaluation script, and checks
 
 ## Scope and limitations
 
-This project is a compact search engine and document search app, not a replacement for Lucene or Elasticsearch. Tokenization currently focuses on ASCII letters and digits, so multilingual text normalization is limited. Phrase matching operates on document text rather than a positional index, and the project has no benchmark results or claims about large-corpus performance. The web app uses optional model-assisted lexical query rewriting, not semantic vector retrieval. Query assistance requires a Google Gemini API key and sends selected query text to that external service.
+This project is a compact search engine and document search app, not a replacement for Lucene or Elasticsearch. Tokenization currently focuses on ASCII letters and digits, so multilingual text normalization is limited. Phrase matching uses the positional index, which stores one token position per occurrence, and the project has no benchmark results or claims about large-corpus performance. The web app uses optional model-assisted lexical query rewriting, not semantic vector retrieval. Query assistance requires a Google Gemini API key and sends selected query text to that external service.
 
-Potential extensions include broader Unicode-aware tokenization, positional postings, reproducible benchmarks on a defined corpus, and experiments with larger collections.
+Potential extensions include broader Unicode-aware tokenization, reproducible benchmarks on a defined corpus, and experiments with larger collections.
 
 ## Contributing
 

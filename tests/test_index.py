@@ -40,3 +40,46 @@ def test_document_length_counts_searchable_terms() -> None:
     index = InvertedIndex()
     index.add(Document(1, "the quick fox"))
     assert index.document_length(1) == 2
+
+
+def test_index_stores_token_positions() -> None:
+    index = InvertedIndex()
+    index.add(Document(1, "the quick brown fox jumps over the lazy dog"))
+    # Stop words are dropped before positions are recorded.
+    assert index.positions("quick", 1) == (0,)
+    assert index.positions("fox", 1) == (2,)
+    assert index.positions("missing", 1) == ()
+
+
+def test_contains_phrase_uses_positions_for_adjacency() -> None:
+    index = InvertedIndex()
+    index.add(Document(1, "a search engine implementation"))
+    index.add(Document(2, "an engine search implementation"))
+    index.add(Document(3, "search based engine"))
+    assert index.contains_phrase(1, ("search", "engine"))
+    assert not index.contains_phrase(2, ("search", "engine"))
+    assert not index.contains_phrase(3, ("search", "engine"))
+
+
+def test_contains_phrase_handles_repeated_terms() -> None:
+    index = InvertedIndex()
+    index.add(Document(1, "very very fast"))
+    index.add(Document(2, "very fast"))
+    assert index.contains_phrase(1, ("very", "very"))
+    assert not index.contains_phrase(2, ("very", "very"))
+
+
+def test_contains_phrase_matches_a_single_term() -> None:
+    index = InvertedIndex()
+    index.add(Document(1, "python"))
+    assert index.contains_phrase(1, ("python",))
+    assert not index.contains_phrase(2, ("python",))
+
+
+def test_phrase_documents_returns_only_adjacent_matches() -> None:
+    index = InvertedIndex()
+    index.add(Document(1, "python search engine"))
+    index.add(Document(2, "python based search engine"))
+    assert index.phrase_documents(("python", "search")) == {1}
+    assert index.phrase_documents(("search", "engine")) == {1, 2}
+    assert index.phrase_documents(()) == set()

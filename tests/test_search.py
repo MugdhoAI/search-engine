@@ -88,3 +88,20 @@ def test_mixed_boolean_operators_are_rejected() -> None:
 
 def test_query_parser_exposes_mode() -> None:
     assert QueryParser().parse("python AND search").mode is QueryMode.ALL
+
+
+def test_phrase_query_does_not_match_reordered_terms(engine: SearchEngine) -> None:
+    assert engine.search('"engine search"') == []
+
+
+def test_phrase_query_matches_repeated_terms() -> None:
+    repeated = SearchEngine()
+    repeated.add(1, "very very fast search")
+    repeated.add(2, "very fast search")
+    assert [result.document_id for result in repeated.search('"very very"')] == [1]
+
+
+def test_phrase_query_uses_the_positional_index(engine: SearchEngine) -> None:
+    assert engine.index.positions("search", 2) == (1,)
+    assert engine.index.contains_phrase(2, ("search", "engine"))
+    assert [result.document_id for result in engine.search('"search engine"')] == [2]

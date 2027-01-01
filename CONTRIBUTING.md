@@ -58,3 +58,21 @@ Include a minimal reproducible example, the expected and actual results, and rel
 ## License
 
 By submitting a contribution, you agree that your contribution is provided under the project's [MIT License](LICENSE). You retain the copyright to your contribution, subject to the license terms.
+
+
+## Winter of Code Social (WoCS) 2026
+
+This repository is a WoCS 2026 project. WoCS issues carry the `wocs` label plus one level label: `level 1` (beginner, 10 points), `level 2` (intermediate, 20 points), or `level 3` (advanced, 30 points).
+
+Before claiming an issue, WoCS contributors must:
+
+1. Register for WoCS 2026 at https://woc.codesocial.tech and join the event Discord from that site.
+2. Star this repository: https://github.com/MugdhoAI/search-engine
+3. Follow the maintainer: https://github.com/MugdhoAI
+4. Claim only one issue at a time in this repository. Comment `/assign` on the issue you want; the assign bot checks your star and follow, and that you do not already hold another open issue here. Comment `/unassign` to release an issue you cannot finish.
+
+Do not start work until the bot or the maintainer has assigned the issue to you. Work on a branch from `main`, keep the pull request scoped to the assigned issue, and include `Closes #<issue-number>` in the pull request description.
+
+### AI-use policy
+
+AI tools may be used to understand code, explore approaches, or draft tests, but the contributor is fully responsible for every line submitted. You must be able to explain your change, run the relevant tests yourself, and verify the result before opening a pull request. Disclose meaningful AI assistance in the pull request description. Do not submit generated code you do not understand, fabricated test results, or bulk low-quality changes. Pull requests that ignore this policy, duplicate another contributor's assigned work, or change files unrelated to the assigned issue may be closed without merging.

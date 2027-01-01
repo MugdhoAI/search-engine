@@ -1,0 +1,65 @@
+name: Assign bot
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  assign:
+    if: github.event.issue.pull_request == null
+    runs-on: ubuntu-latest
+    steps:
+      - name: Process the /assign command
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const user = context.payload.comment.user.login;
+            const command = (context.payload.comment.body || '').trim().split('\n')[0].trim().toLowerCase();
+            if (command !== '/assign' && command !== '/unassign') return;
+            const reply = (body) => github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+            const assignees = (issue.assignees || []).map((a) => a.login);
+            const isMine = assignees.some((a) => a.toLowerCase() === user.toLowerCase());
+            if (command === '/unassign') {
+              if (!isMine) { await reply(`@${user}, you are not assigned to this issue, so there is nothing to release.`); return; }
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number: issue.number, assignees: [user] });
+              await reply(`@${user}, you have been unassigned from this issue. It is open for someone else to claim now.`);
+              return;
+            }
+            if (isMine) { await reply(`@${user}, this issue is already assigned to you.`); return; }
+            if (assignees.length > 0) { await reply(`@${user}, this issue is already assigned to ${assignees.map((a) => '@' + a).join(', ')}. Please pick another open issue.`); return; }
+            const mine = await github.rest.issues.listForRepo({ owner, repo, state: 'open', assignee: user, per_page: 100 });
+            const holding = mine.data.filter((i) => !i.pull_request && i.number !== issue.number);
+            if (holding.length > 0) { await reply(`@${user}, you are already assigned to issue #${holding[0].number} in this repository. One issue at a time: finish it, or comment \`/unassign\` on it to release it, then claim this one.`); return; }
+            let starred = false;
+            try {
+              for (let page = 1; ; page++) {
+                const { data: starredRepos } = await github.rest.activity.listReposStarredByUser({ username: user, per_page: 100, page });
+                if (starredRepos.some((r) => r.full_name.toLowerCase() === `${owner}/${repo}`.toLowerCase())) { starred = true; break; }
+                if (starredRepos.length < 100) break;
+              }
+            } catch (error) {
+              core.error('Star verification failed: ' + error.message);
+              await reply(`@${user}, the bot could not verify your star because of a problem on its side, not yours. The maintainer will assign you manually. You do not need to comment again.`);
+              return;
+            }
+            if (!starred) { await reply(`@${user}, a star on this repository is required before the bot can assign an issue. Please star the repository, wait a few minutes, then comment \`/assign\` again.`); return; }
+            let following = false;
+            try {
+              await github.rest.users.checkFollowingForUser({ username: user, target_user: owner });
+              following = true;
+            } catch (error) {
+              if (error.status !== 404) {
+                core.error('Follow verification failed: ' + error.message);
+                await reply(`@${user}, the bot could not verify your follow because of a problem on its side, not yours. The maintainer will assign you manually. You do not need to comment again.`);
+                return;
+              }
+            }
+            if (!following) { await reply(`@${user}, following @${owner} is required before the bot can assign an issue. Please follow the maintainer, wait a few minutes, then comment \`/assign\` again.`); return; }
+            await github.rest.issues.addAssignees({ owner, repo, issue_number: issue.number, assignees: [user] });
+            await reply(`@${user}, you are assigned to this issue. Please read CONTRIBUTING.md before you start, work on a branch from \`main\`, and open your pull request with \`Closes #${issue.number}\` when you are ready. If you cannot finish, comment \`/unassign\` here to release the issue for someone else.`);

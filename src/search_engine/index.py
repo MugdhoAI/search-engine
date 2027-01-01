@@ -1,5 +1,5 @@
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 
 from .document import Document
 from .tokenizer import Tokenizer
@@ -11,6 +11,7 @@ class InvertedIndex:
     def __init__(self, tokenizer: Tokenizer | None = None) -> None:
         self.tokenizer = tokenizer or Tokenizer()
         self._postings: dict[str, dict[int, int]] = defaultdict(dict)
+        self._positions: dict[str, dict[int, list[int]]] = defaultdict(dict)
         self._documents: dict[int, Document] = {}
         self._lengths: dict[int, int] = {}
 
@@ -21,6 +22,8 @@ class InvertedIndex:
         frequencies = Counter(terms)
         self._documents[document.document_id] = document
         self._lengths[document.document_id] = len(terms)
+        for position, term in enumerate(terms):
+            self._positions[term].setdefault(document.document_id, []).append(position)
         for term, frequency in frequencies.items():
             self._postings[term][document.document_id] = frequency
 
@@ -51,3 +54,43 @@ class InvertedIndex:
 
     def document_length(self, document_id: int) -> int:
         return self._lengths[document_id]
+
+    def positions(self, term: str, document_id: int) -> tuple[int, ...]:
+        """Token positions of a term in one document, in reading order."""
+        return tuple(self._positions.get(term.casefold(), {}).get(document_id, ()))
+
+    def contains_phrase(self, document_id: int, phrase: Sequence[str]) -> bool:
+        """True when the phrase's terms appear as consecutive tokens in the document.
+
+        The check runs on stored positions, so a phrase query no longer has to
+        re-tokenize each candidate document's text.
+        """
+        terms = [term.casefold() for term in phrase]
+        if not terms:
+            return False
+        starts = self._positions.get(terms[0], {}).get(document_id)
+        if not starts:
+            return False
+        if len(terms) == 1:
+            return True
+        following = []
+        for term in terms[1:]:
+            positions = self._positions.get(term, {}).get(document_id)
+            if not positions:
+                return False
+            following.append(set(positions))
+        for start in starts:
+            if all(start + offset in following[offset - 1] for offset in range(1, len(terms))):
+                return True
+        return False
+
+    def phrase_documents(self, phrase: Sequence[str]) -> set[int]:
+        """Document ids containing the phrase, found through the positional postings."""
+        terms = [term.casefold() for term in phrase]
+        if not terms:
+            return set()
+        return {
+            document_id
+            for document_id in self._postings.get(terms[0], {})
+            if self.contains_phrase(document_id, terms)
+        }

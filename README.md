@@ -205,6 +205,10 @@ This project is a compact search engine and document search app, not a replaceme
 
 Potential extensions include broader Unicode-aware tokenization, positional postings, reproducible benchmarks on a defined corpus, and experiments with larger collections.
 
+## Contributing
+
+Contributions are welcome, including Winter of Code Social (WOCS) contributions. Start with the [labelled issues](https://github.com/MugdhoAI/search-engine/issues?q=is%3Aissue+is%3Aopen+label%3Awocs), star this repository, follow [@MugdhoAI](https://github.com/MugdhoAI), and wait for assignment before starting work. Read [CONTRIBUTING.md](CONTRIBUTING.md) for claiming rules, setup, tests, and the AI assistance policy.
+
 ## License
 
 MIT

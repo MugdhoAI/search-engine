@@ -34,3 +34,45 @@ def test_cli_example_output_matches_readme(monkeypatch, capsys) -> None:
         "0.251804\t1\tPython is a programming language designed for readable software.",
         "0.251804\t4\tPython can be used to build search systems.",
     ]
+
+
+def test_cli_snippets_flag() -> None:
+    args = build_parser().parse_args(
+        ["documents.json", "python", "--snippets"]
+    )
+
+    assert args.snippets is True
+
+
+def test_cli_snippets_highlight_matches(tmp_path, monkeypatch, capsys) -> None:
+    engine = SearchEngine()
+    engine.add(7, "Python is useful for programming.")
+    path = tmp_path / "documents.json"
+    JsonStore().save(engine, path)
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["search-engine", str(path), "python", "--snippets"],
+    )
+
+    main()
+
+    assert "[[Python]]" in capsys.readouterr().out
+
+
+def test_cli_without_snippets_preserves_original_text(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    engine = SearchEngine()
+    engine.add(7, "Python is useful for programming.")
+    path = tmp_path / "documents.json"
+    JsonStore().save(engine, path)
+
+    monkeypatch.setattr(
+        "sys.argv",
+        ["search-engine", str(path), "python"],
+    )
+
+    main()
+
+    assert "\t7\tPython is useful for programming.\n" in capsys.readouterr().out

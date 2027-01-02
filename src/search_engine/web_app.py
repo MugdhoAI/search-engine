@@ -12,6 +12,7 @@ import streamlit.components.v1 as components
 from search_engine import query_assist
 from search_engine.engine import SearchEngine
 from search_engine.ingestion import extract_text
+from search_engine.snippets import build_snippet, format_html_snippet
 from search_engine.storage import JsonStore
 
 PURPLE_THEME = """
@@ -279,24 +280,6 @@ def _next_document_id(engine: SearchEngine) -> int:
     return max(ids, default=0) + 1
 
 
-def _excerpt(text: str, terms: tuple[str, ...], max_chars: int = 260) -> str:
-    if len(text) <= max_chars:
-        return text
-
-    folded = text.casefold()
-    positions = [folded.find(term.casefold()) for term in terms if term]
-    positions = [position for position in positions if position >= 0]
-    match_at = min(positions, default=0)
-    start = max(0, match_at - max_chars // 4)
-    end = min(len(text), start + max_chars)
-    excerpt = text[start:end].strip()
-    if start:
-        excerpt = "…" + excerpt
-    if end < len(text):
-        excerpt += "…"
-    return excerpt
-
-
 def _content_fingerprint(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
@@ -550,7 +533,8 @@ def main() -> None:
                 with st.container(border=True):
                     st.markdown(f"**{title}**")
                     st.caption(f"Document {document_id}  ·  TF IDF score {score:.6f}")
-                    st.write(_excerpt(document.text, tuple(search_state["terms"])))
+                    snippet = build_snippet(document.text, tuple(search_state["terms"]))
+                    st.markdown(format_html_snippet(snippet), unsafe_allow_html=True)
                     with st.expander("View full extracted text"):
                         st.text(document.text)
     else:

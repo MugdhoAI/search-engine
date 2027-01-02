@@ -127,11 +127,31 @@ baseline = engine.search("python")
 results = engine.search("python", ranking="bm25")
 ```
 
+### Result snippets and matched-term highlighting
+
+Search results can optionally display bounded text snippets around the first matched term, with all matched terms highlighted.
+
+Enable snippets using the `--snippets` flag:
+
+```bash
+search-engine examples/documents.json "python" --snippets
+```
+
+Example output:
+
+```text
+0.251804    1    [[Python]] is a programming language designed for readable software.
+```
+
+Matched terms are marked with `[[` and `]]` in CLI output. By default, the CLI continues displaying the complete document text, preserving backward compatibility.
+
+The Streamlit interface also displays bounded snippets with matched terms highlighted safely. Document content is HTML-escaped before highlighting so text supplied by a document cannot be interpreted as HTML.
+
 ## Web application
 
 The hosted app loads the sample collection and supports document uploads. Uploaded files are held in the current app session and are not written to server storage. Gemini query assistance is optional and requires a `GEMINI_API_KEY` configured in the app settings.
 
-The Streamlit interface lets you search the sample collection, upload documents, inspect excerpts, and expand a result to read its extracted text. The original retrieval engine and CLI remain available.
+The Streamlit interface lets you search the sample collection, upload documents, inspect bounded result snippets with matched terms highlighted, and expand a result to read its extracted text. Document content is escaped before HTML highlighting. The original retrieval engine and CLI remain available.
 
 Install the app dependencies and start the interface:
 
@@ -184,6 +204,7 @@ The modules have distinct responsibilities:
 - `engine.py` coordinates indexing, querying, and ranking through the public API.
 - `storage.py` persists source documents as JSON and rebuilds the index when loading.
 - `ingestion.py` extracts text from supported uploads with size and page limits.
+- `snippets.py` builds bounded result snippets and formats matched-term highlights for CLI and web output.
 - `web_app.py` provides the Streamlit interface.
 - `query_assist.py` optionally rewrites plain-text queries through Google Gemini API with request and response size limits.
 - `cli.py` exposes search through the command line.
@@ -218,7 +239,7 @@ Results are sorted by descending score and then ascending document ID. Deduplica
 
 ## Validation
 
-The tests cover tokenization, index construction, duplicate IDs, document lengths, ranked retrieval, Boolean and phrase queries, empty queries, invalid input, JSON persistence, deterministic ties, repeated query terms, the CLI workflow, upload validation, AI provider failure cases, and evaluation metric calculations.
+The tests cover tokenization, index construction, duplicate IDs, document lengths, ranked retrieval, Boolean and phrase queries, empty queries, invalid input, JSON persistence, deterministic ties, repeated query terms, bounded snippets around matched terms, case-insensitive complete-token highlighting, CLI snippet output and backward compatibility, safe HTML highlighting and escaping of potentially malicious document content, upload validation, AI provider failure cases, and evaluation metric calculations.
 
 Run the fixed retrieval evaluation with:
 

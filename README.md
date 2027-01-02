@@ -22,7 +22,7 @@
   <tr>
     <td align="center" width="20%"><strong>Indexing</strong><br><sub>Tokenization and term frequencies</sub></td>
     <td align="center" width="20%"><strong>Inverted Index</strong><br><sub>Term to document postings</sub></td>
-    <td align="center" width="20%"><strong>Query Support</strong><br><sub>AND, OR, NOT, quoted phrases</sub></td>
+    <td align="center" width="20%"><strong>Query Support</strong><br><sub>AND, OR, quoted phrases</sub></td>
     <td align="center" width="20%"><strong>Ranking</strong><br><sub>TF-IDF or BM25</sub></td>
     <td align="center" width="20%"><strong>Web App and CLI</strong><br><sub>Document uploads and terminal search</sub></td>
   </tr>
@@ -55,8 +55,6 @@ Example queries against the included collection:
 python
 python AND search
 python OR language
-python NOT snake
-python AND search NOT "web framework"
 "search systems"
 ```
 
@@ -171,8 +169,6 @@ AI assistance is off by default and must be selected in the interface. Provider 
 - Mixing `AND` and `OR` in the same query is rejected.
 - Quoted phrases must appear as adjacent tokens after tokenization and stop word filtering.
 - A phrase combined with unquoted terms uses AND semantics unless you explicitly use `OR`.
-- `NOT` excludes documents containing the term or quoted phrase that follows it, and binds most tightly, so `python NOT snake` and `python AND search NOT "web framework"` keep their positive part and remove the excluded matches. Excluded terms and phrases do not affect ranking scores.
-- Operators are case-insensitive, so lowercase `not` excludes too. A query with only exclusions, such as `NOT snake`, is rejected because it has no positive term or phrase; excluding an unknown term has no effect, and a doubled `NOT NOT` cancels out. A trailing `NOT` is rejected as malformed.
 
 Phrase matching filters candidate documents. Results are ranked using the query terms, not phrase proximity or a learned relevance model.
 

@@ -14,6 +14,7 @@ class InvertedIndex:
         self._positions: dict[str, dict[int, list[int]]] = defaultdict(dict)
         self._documents: dict[int, Document] = {}
         self._lengths: dict[int, int] = {}
+        self._total_length = 0
 
     def add(self, document: Document) -> None:
         if document.document_id in self._documents:
@@ -22,6 +23,7 @@ class InvertedIndex:
         frequencies = Counter(terms)
         self._documents[document.document_id] = document
         self._lengths[document.document_id] = len(terms)
+        self._total_length += len(terms)
         for position, term in enumerate(terms):
             self._positions[term].setdefault(document.document_id, []).append(position)
         for term, frequency in frequencies.items():
@@ -54,6 +56,10 @@ class InvertedIndex:
 
     def document_length(self, document_id: int) -> int:
         return self._lengths[document_id]
+
+    def average_document_length(self) -> float:
+        """Mean searchable length, including documents with no indexed terms."""
+        return self._total_length / self.document_count() if self._documents else 0.0
 
     def positions(self, term: str, document_id: int) -> tuple[int, ...]:
         """Token positions of a term in one document, in reading order."""

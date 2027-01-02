@@ -23,7 +23,7 @@
     <td align="center" width="20%"><strong>Indexing</strong><br><sub>Tokenization and term frequencies</sub></td>
     <td align="center" width="20%"><strong>Inverted Index</strong><br><sub>Term to document postings</sub></td>
     <td align="center" width="20%"><strong>Query Support</strong><br><sub>AND, OR, quoted phrases</sub></td>
-    <td align="center" width="20%"><strong>Ranking</strong><br><sub>TF-IDF and deterministic order</sub></td>
+    <td align="center" width="20%"><strong>Ranking</strong><br><sub>TF-IDF or BM25</sub></td>
     <td align="center" width="20%"><strong>Web App and CLI</strong><br><sub>Document uploads and terminal search</sub></td>
   </tr>
 </table>
@@ -42,7 +42,7 @@ flowchart LR
     E[Search query] --> F[Query parser]
     F --> G[Candidate selection]
     D --> G
-    G --> H[TF IDF ranker]
+    G --> H[TF-IDF or BM25 ranker]
     D --> H
     H --> I[Ranked results]
 ```
@@ -112,6 +112,21 @@ The columns are score, document ID, and document text. Equal scores are ordered 
 python -m search_engine.cli examples/documents.json "python AND search"
 ```
 
+To compare scores on the same collection, select BM25 for a single search.
+Omitting `--ranking` keeps the default `tfidf` scoring.
+
+```bash
+search-engine examples/documents.json "python" --ranking bm25
+```
+
+```python
+from search_engine.storage import JsonStore
+
+engine = JsonStore().load("examples/documents.json")
+baseline = engine.search("python")
+results = engine.search("python", ranking="bm25")
+```
+
 ## Web application
 
 The hosted app loads the sample collection and supports document uploads. Uploaded files are held in the current app session and are not written to server storage. Gemini query assistance is optional and requires a `GEMINI_API_KEY` configured in the app settings.
@@ -165,7 +180,7 @@ The modules have distinct responsibilities:
 - `tokenizer.py` normalizes text into searchable terms and removes stop words.
 - `index.py` builds the inverted index and stores term frequencies and document lengths.
 - `query.py` parses Boolean and phrase queries and selects candidate documents.
-- `ranking.py` calculates TF-IDF scores and orders results deterministically.
+- `ranking.py` calculates TF-IDF or BM25 scores and orders results deterministically.
 - `engine.py` coordinates indexing, querying, and ranking through the public API.
 - `storage.py` persists source documents as JSON and rebuilds the index when loading.
 - `ingestion.py` extracts text from supported uploads with size and page limits.
@@ -176,12 +191,28 @@ The modules have distinct responsibilities:
 
 The implementation uses Python dictionaries and sets so the retrieval structures remain visible rather than hidden behind a search framework.
 
-For each unique query term present in a document, the ranker adds:
+## Ranking
+
+Both methods score the same Boolean and phrase matches. For each unique query
+term present in a document, the default TF-IDF ranker adds the following value.
 
 ```text
 (term frequency / searchable document length)
     * (log((number of documents + 1) / (document frequency + 1)) + 1)
 ```
+
+BM25 limits the benefit of repeated occurrences in a document and adjusts for
+its length relative to the collection. Each distinct matching term contributes
+
+```text
+log(1 + (N - df + 0.5) / (df + 0.5))
+    * f * (k1 + 1) / (f + k1 * (1 - b + b * length / avg_length))
+```
+
+Here `N` counts all documents, `df` counts documents containing the term, and
+`f` counts its occurrences in this document. Lengths count searchable tokens
+after stop-word removal. The mean includes empty documents. The parameters
+`k1 = 1.5` and `b = 0.75` control saturation and length normalization.
 
 Results are sorted by descending score and then ascending document ID. Deduplicating query terms prevents repeated words from artificially increasing a document's score.
 

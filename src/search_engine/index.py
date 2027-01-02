@@ -13,6 +13,7 @@ class InvertedIndex:
         self._postings: dict[str, dict[int, int]] = defaultdict(dict)
         self._documents: dict[int, Document] = {}
         self._lengths: dict[int, int] = {}
+        self._total_length = 0
 
     def add(self, document: Document) -> None:
         if document.document_id in self._documents:
@@ -21,6 +22,7 @@ class InvertedIndex:
         frequencies = Counter(terms)
         self._documents[document.document_id] = document
         self._lengths[document.document_id] = len(terms)
+        self._total_length += len(terms)
         for term, frequency in frequencies.items():
             self._postings[term][document.document_id] = frequency
 
@@ -51,3 +53,7 @@ class InvertedIndex:
 
     def document_length(self, document_id: int) -> int:
         return self._lengths[document_id]
+
+    def average_document_length(self) -> float:
+        """Mean searchable length, including documents with no indexed terms."""
+        return self._total_length / self.document_count() if self._documents else 0.0

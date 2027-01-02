@@ -20,9 +20,7 @@ def _split_tokens(text: str) -> list[str]:
     tokens: list[str] = []
     current: list[str] = []
     for index, char in enumerate(text):
-        if _is_token_char(char):
-            current.append(char)
-        elif (
+        if _is_token_char(char) or (
             char == "'"
             and current
             and index + 1 < len(text)

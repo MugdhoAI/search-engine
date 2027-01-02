@@ -59,6 +59,7 @@ def test_snippet_rejects_invalid_text() -> None:
     with pytest.raises(TypeError, match="text must be a string"):
         build_snippet(123, ("python",))  # type: ignore[arg-type]
 
+
 def test_html_formatter_highlights_matched_terms() -> None:
     snippet = build_snippet("Python is useful.", ("python",))
 
@@ -74,3 +75,16 @@ def test_html_formatter_escapes_document_content() -> None:
     assert "</script>" not in rendered
     assert "&lt;script&gt;" in rendered
     assert "<mark>Python</mark>" in rendered
+
+
+def test_long_matched_token_is_highlighted_when_truncated() -> None:
+    snippet = build_snippet(
+        "extraordinary",
+        ("extraordinary",),
+        max_chars=5,
+    )
+
+    assert snippet.text == "extra…"
+    assert len(snippet.text) == 6
+    assert format_cli_snippet(snippet) == "[[extra]]…"
+    assert format_html_snippet(snippet) == "<mark>extra</mark>…"

@@ -96,9 +96,12 @@ def build_snippet(
     offset = len(prefix)
 
     excerpt_matches = tuple(
-        (match_start - start + offset, match_end - start + offset)
+        (
+            max(match_start, start) - start + offset,
+            min(match_end, end) - start + offset,
+        )
         for match_start, match_end in matching_spans
-        if start <= match_start and match_end <= end
+        if max(match_start, start) < min(match_end, end)
     )
 
     return Snippet(excerpt, excerpt_matches)

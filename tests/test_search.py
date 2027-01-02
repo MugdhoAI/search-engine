@@ -88,3 +88,133 @@ def test_mixed_boolean_operators_are_rejected() -> None:
 
 def test_query_parser_exposes_mode() -> None:
     assert QueryParser().parse("python AND search").mode is QueryMode.ALL
+
+
+@pytest.fixture
+def exclusion_engine() -> SearchEngine:
+    result = SearchEngine()
+    result.add(1, "Python programming language")
+    result.add(2, "Python snake handling language")
+    result.add(3, "Python search engine")
+    result.add(4, "Python web framework guide")
+    result.add(5, "Python web search framework")
+    return result
+
+
+def test_not_excludes_documents_with_the_term(exclusion_engine: SearchEngine) -> None:
+    results = exclusion_engine.search("python NOT snake")
+    assert {result.document_id for result in results} == {1, 3, 4, 5}
+
+
+def test_lowercase_not_is_supported(exclusion_engine: SearchEngine) -> None:
+    results = exclusion_engine.search("python not snake")
+    assert {result.document_id for result in results} == {1, 3, 4, 5}
+
+
+def test_not_can_come_before_the_positive_terms(exclusion_engine: SearchEngine) -> None:
+    results = exclusion_engine.search("NOT snake python")
+    assert {result.document_id for result in results} == {1, 3, 4, 5}
+
+
+def test_not_excludes_documents_with_the_phrase(exclusion_engine: SearchEngine) -> None:
+    # Document 5 contains both words but not adjacent, so it stays.
+    results = exclusion_engine.search('python NOT "web framework"')
+    assert {result.document_id for result in results} == {1, 2, 3, 5}
+
+
+def test_not_combined_with_and(exclusion_engine: SearchEngine) -> None:
+    results = exclusion_engine.search("python AND search NOT framework")
+    assert [result.document_id for result in results] == [3]
+    results = exclusion_engine.search("python AND NOT snake")
+    assert {result.document_id for result in results} == {1, 3, 4, 5}
+
+
+def test_not_combined_with_or(exclusion_engine: SearchEngine) -> None:
+    # Document 2 matches the OR through "language" but is still excluded.
+    results = exclusion_engine.search("search OR language NOT snake")
+    assert {result.document_id for result in results} == {1, 3, 5}
+
+
+def test_not_combined_with_a_positive_phrase(exclusion_engine: SearchEngine) -> None:
+    results = exclusion_engine.search('"search engine" NOT snake')
+    assert [result.document_id for result in results] == [3]
+    assert exclusion_engine.search('"search engine" NOT python') == []
+
+
+def test_not_with_an_unknown_term_has_no_effect(exclusion_engine: SearchEngine) -> None:
+    plain = exclusion_engine.search("python")
+    excluded = exclusion_engine.search("python NOT unknownterm")
+    assert [(result.document_id, result.score) for result in excluded] == [
+        (result.document_id, result.score) for result in plain
+    ]
+
+
+def test_excluded_terms_do_not_contribute_to_scoring(
+    exclusion_engine: SearchEngine,
+) -> None:
+    plain = {result.document_id: result.score for result in exclusion_engine.search("python")}
+    excluded = exclusion_engine.search("python NOT snake")
+    assert excluded
+    for result in excluded:
+        assert result.score == plain[result.document_id]
+
+    query = QueryParser().parse('python NOT snake NOT "web framework"')
+    assert query.terms == ("python",)
+    assert query.excluded_terms == ("snake",)
+    assert query.excluded_phrases == (("web", "framework"),)
+
+
+def test_not_only_query_is_rejected(exclusion_engine: SearchEngine) -> None:
+    with pytest.raises(ValueError, match="at least one positive"):
+        exclusion_engine.search("NOT snake")
+    with pytest.raises(ValueError, match="at least one positive"):
+        QueryParser().parse('NOT "web framework"')
+    # A stop word is not a positive term either.
+    with pytest.raises(ValueError, match="at least one positive"):
+        QueryParser().parse("the NOT snake")
+
+
+def test_doubled_not_cancels_out(exclusion_engine: SearchEngine) -> None:
+    plain = exclusion_engine.search("python")
+    doubled = exclusion_engine.search("NOT NOT python")
+    assert [result.document_id for result in doubled] == [
+        result.document_id for result in plain
+    ]
+    query = QueryParser().parse("python NOT NOT snake")
+    assert query.terms == ("python", "snake")
+    assert query.excluded_terms == ()
+
+
+@pytest.mark.parametrize(
+    "raw_query",
+    ["python NOT", "NOT", "python NOT AND search", "python NOT OR search"],
+)
+def test_malformed_not_is_rejected(raw_query: str) -> None:
+    with pytest.raises(ValueError, match="NOT must be followed by"):
+        QueryParser().parse(raw_query)
+
+
+def test_not_inside_a_phrase_is_not_an_operator() -> None:
+    query = QueryParser().parse('"python NOT snake"')
+    assert query.phrases == (("python", "not", "snake"),)
+    assert query.excluded_terms == ()
+    assert query.excluded_phrases == ()
+
+
+def test_excluding_a_positive_term_returns_no_results(
+    exclusion_engine: SearchEngine,
+) -> None:
+    assert exclusion_engine.search("python NOT python") == []
+
+
+def test_excluded_stop_word_has_no_effect(exclusion_engine: SearchEngine) -> None:
+    plain = exclusion_engine.search("python")
+    excluded = exclusion_engine.search("python NOT the")
+    assert [result.document_id for result in excluded] == [
+        result.document_id for result in plain
+    ]
+
+
+def test_mixed_and_or_is_still_rejected_with_not() -> None:
+    with pytest.raises(ValueError, match="mixing AND and OR"):
+        QueryParser().parse("python AND search OR engine NOT snake")
